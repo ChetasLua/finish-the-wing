@@ -1,0 +1,11 @@
+# videos are on the Releases page
+dist/*.mp4
+dist/*.h264
+# licensed source recordings
+audio/raw/
+audio/mix.wav
+# local only
+archive/
+qa/
+node_modules/
+.DS_Store

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finish the Wing</title>
+<style>html,body{margin:0;height:100%;background:#17110d;overflow:hidden}body{display:grid;place-items:center}#film{display:block;cursor:pointer;width:min(100vw,177.78vh);height:auto;aspect-ratio:16/9}body.on:not(.move) #film{cursor:none}
+body.cap #pill{display:none}#pill{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);font:500 18px/1 "Avenir Next",Avenir,"Segoe UI",sans-serif;color:#1c1822;background:#fff6e2;border:0;border-radius:99px;padding:14px 26px;cursor:pointer;transition:opacity .4s;box-shadow:0 2px 14px rgba(0,0,0,.35)}#pill:focus-visible{outline:3px solid #e2362b;outline-offset:3px}body.on #pill{opacity:0;pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;height:16px;cursor:pointer;opacity:0;transition:opacity .3s}#bar i{position:absolute;inset:auto 0 0 0;height:4px;background:#e2362b;transform-origin:0 0;transform:scaleX(0)}body.on.move #bar,body.paused #bar{opacity:1}#msg{position:fixed;inset:auto 0 45% 0;text-align:center;color:#fff6e2;font:18px "Avenir Next",sans-serif;pointer-events:none}</style></head>
+<body><canvas id="film"></canvas><button id="pill">Play with sound</button><div id="bar"><i></i></div><div id="msg"></div>
+<script id="snd" type="text/plain">/*AUDIO*/</script>
+<script>'use strict';
+/*JS*/
+</script></body></html>

@@ -1,0 +1,48 @@
+// ---------- maths, time, noise ----------
+const PI=Math.PI,TAU=PI*2,FPS=24,BT=60/144,BAR=BT*4,bar=n=>(n-1)*BAR,DUR=60;
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,inv=(a,b,x)=>clamp((x-a)/(b-a)),sm=t=>t*t*(3-2*t),ss=(a,b,x)=>sm(inv(a,b,x));
+const eo=t=>1-(1-t)**3,ei=t=>t*t*t,eo5=t=>1-(1-t)**5,back=t=>1+2.9*(t-1)**3+1.9*(t-1)**2,hyp=Math.hypot,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,floor=Math.floor;
+const spring=(t,f=2.4,d=4)=>t<=0?0:1-Math.exp(-d*t)*cos(TAU*f*t),osc=(t,f=3,d=5)=>t<=0?0:Math.exp(-d*t)*sin(TAU*f*t);
+const hash=n=>{let x=Math.imul(n|0^0x9e3779b9,0x85ebca6b);x^=x>>>13;x=Math.imul(x,0xc2b2ae35);x^=x>>>16;return(x>>>0)/4294967296};
+const rng=s=>{let a=(s*7919+13)|0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const n1=(x,s=0)=>{const i=floor(x),f=x-i,u=f*f*(3-2*f);return(lerp(hash(i+s*131),hash(i+1+s*131),u)-.5)*2};
+const EZ={l:t=>t,s:sm,o:eo,i:ei,b:back,o5:eo5,h:t=>t<1?0:1};
+const key=(t,k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0]){const a=k[i-1],b=k[i],u=(EZ[b[2]||'s'])((t-a[0])/(b[0]-a[0]));return Array.isArray(a[1])?a[1].map((v,j)=>lerp(v,b[1][j],u)):lerp(a[1],b[1],u)}return k[k.length-1][1]};
+const rot=(p,a,o=[0,0])=>{const c=cos(a),s=sin(a),x=p[0]-o[0],y=p[1]-o[1];return[o[0]+x*c-y*s,o[1]+x*s+y*c]};
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k],mix2=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)],pol=(a,r)=>[cos(a)*r,sin(a)*r],ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]),dist=(a,b)=>hyp(a[0]-b[0],a[1]-b[1]);
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixc=(a,b,t)=>{const x=hex(a),y=hex(b);return'#'+x.map((v,i)=>Math.round(lerp(v,y[i],clamp(t))).toString(16).padStart(2,'0')).join('')},rgba=(c,a)=>{const h=hex(c);return`rgba(${h[0]},${h[1]},${h[2]},${a})`};
+let BOIL=0; // redraw seed, changes every third frame
+// ---------- curves ----------
+let QL=1; // curve quality: follows zoom and output size so no line ever shows its corners
+function spl(p,closed=false,step=7){step/=QL;const n=p.length,q=[];if(n<3&&!closed){const d=dist(p[0],p[1]),m=max(1,Math.ceil(d/step));for(let i=0;i<=m;i++)q.push(mix2(p[0],p[1],i/m));return q}
+  const g=i=>closed?p[(i+n)%n]:p[clamp(i,0,n-1)];for(let i=0;i<(closed?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),m=max(2,Math.ceil(dist(b,c)/step));for(let k=0;k<m;k++){const t=k/m,t2=t*t,t3=t2*t;q.push([.5*(2*b[0]+(c[0]-a[0])*t+(2*a[0]-5*b[0]+4*c[0]-d[0])*t2+(3*b[0]-a[0]-3*c[0]+d[0])*t3),.5*(2*b[1]+(c[1]-a[1])*t+(2*a[1]-5*b[1]+4*c[1]-d[1])*t2+(3*b[1]-a[1]-3*c[1]+d[1])*t3)])}}
+  if(!closed)q.push(p[n-1].slice());return q}
+function trace(g,q,closed=true){g.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)g.lineTo(q[i][0],q[i][1]);if(closed)g.closePath()}
+const fillq=(g,q,c)=>{g.fillStyle=c;g.beginPath();trace(g,q);g.fill()};
+function tube(p,w,step=7){const q=spl(p,false,step),n=q.length,l=[],r=[];for(let i=0;i<n;i++){const a=q[max(0,i-1)],b=q[min(n-1,i+1)],d=dist(a,b)||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d,t=i/(n-1),k=t*(w.length-1),j=min(floor(k),w.length-2),h=lerp(w[j],w[j+1],k-j)/2;l.push([q[i][0]+nx*h,q[i][1]+ny*h]);r.push([q[i][0]-nx*h,q[i][1]-ny*h])}
+  const cap=(c,p0,h)=>{const a=ang(c,p0),o=[],n=Math.ceil(5*QL);for(let k=1;k<n;k++)o.push(add(c,pol(a-PI*k/n,h)));return o};return[...l,...cap(q[n-1],l[n-1],w[w.length-1]/2),...r.reverse(),...cap(q[0],r[n-1],w[0]/2)]}
+// ---------- pen ----------
+const INK='#1c1822',PENCIL='#6f7690';
+function pen(g,p,w,o={}){let q=o.raw?p:spl(p,o.closed,o.step||6);if(o.part){const n=q.length,a=floor(o.part[0]*n),b=Math.ceil(o.part[1]*n);if(b-a<2)return;q=q.slice(a,b)}const n=q.length;if(n<2)return;const s=(o.seed||1)+(o.still?0:BOIL*17),ta=o.ta??.22,tb=o.tb??.3,mn=o.min??.12,J=o.j??.5,l=[],r=[];let L=0;
+  for(let i=0;i<n;i++){const a=o.closed?q[(i-1+n)%n]:q[max(0,i-1)],b=o.closed?q[(i+1)%n]:q[min(n-1,i+1)],d=dist(a,b)||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d,t=i/(n-1);if(i)L+=dist(q[i],q[i-1]);let pr=1;if(!o.closed){if(ta)pr=min(pr,Math.pow(t/ta,.7));if(tb)pr=min(pr,Math.pow((1-t)/tb,.7))}
+    const h=w/2*lerp(mn,1,clamp(pr))*(1+.24*n1(L*.035,s))*(o.under?1+o.under*(ny*(o.cw?1:-1)*.6+.1):1),jx=n1(L*.02+9,s+3)*J,jy=n1(L*.02+4,s+5)*J;l.push([q[i][0]+nx*h+jx,q[i][1]+ny*h+jy]);r.push([q[i][0]-nx*h+jx,q[i][1]-ny*h+jy])}
+  g.fillStyle=o.c||INK;g.beginPath();if(o.closed){trace(g,l);trace(g,r.reverse())}else trace(g,[...l,...r.reverse()]);g.fill(o.closed?'evenodd':'nonzero')}
+const line=(g,a,b,w,o={})=>pen(g,[a,[lerp(a[0],b[0],.5)+(o.bow||0)*(b[1]-a[1])*.02,lerp(a[1],b[1],.5)-(o.bow||0)*(b[0]-a[0])*.02],b],w,o);
+// closed inked shape: flat colour slightly off register, then a thick-and-thin contour
+function shape(g,p,c,o={}){const q=o.raw?p:spl(p,true,o.step||7);if(c){g.save();g.translate(o.ox??.8,o.oy??.6);fillq(g,q,c);g.restore()}if(o.w!==0)pen(g,q,o.w||4,{raw:1,closed:1,under:o.under??.7,cw:area(q)>0,seed:o.seed||1,c:o.ink,j:o.j,still:o.still});return q}
+const area=q=>{let a=0;for(let i=0,n=q.length;i<n;i++){const b=q[(i+1)%n];a+=q[i][0]*b[1]-b[0]*q[i][1]}return a/2};
+// union of parts with one outer contour, heavier on the shadow side
+function mass(g,parts,w,c=INK,sx=1.2,sy=1.9){g.save();g.lineJoin='round';g.lineCap='round';g.fillStyle=g.strokeStyle=c;g.lineWidth=w;g.translate(sx,sy);for(const p of parts){g.beginPath();trace(g,p.q);g.fill();g.stroke()}g.translate(-sx*1.35,-sy*1.35);g.lineWidth=w*.72;for(const p of parts){g.beginPath();trace(g,p.q);g.stroke()}g.restore();for(const p of parts)fillq(g,p.q,p.c)}
+function clipq(g,q,fn){g.save();g.beginPath();trace(g,q);g.clip();fn();g.restore()}
+const circ=(x,y,r,ry=r,a=0,n=0)=>{const q=[],m=n||Math.ceil(max(14,r*.5)*max(1,QL*.9));for(let i=0;i<m;i++){const t=i/m*TAU;q.push(rot([x+cos(t)*r,y+sin(t)*ry],a,[x,y]))}return q};
+// parallel hatching inside a polygon
+function hatch(g,q,a,gap,w,o={}){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of q){x0=min(x0,p[0]);y0=min(y0,p[1]);x1=max(x1,p[0]);y1=max(y1,p[1])}const c=[(x0+x1)/2,(y0+y1)/2],R=hyp(x1-x0,y1-y0)/2,r=rng(o.seed||5);clipq(g,q,()=>{for(let d=-R;d<R;d+=gap*(.8+.4*r())){const L=o.len?o.len*(.6+.8*r()):R,m=o.len?(r()*2-1)*R*.8:0,n=pol(a+PI/2,d),u=pol(a,1);if(o.skip&&r()<o.skip)continue;line(g,[c[0]+n[0]+u[0]*(m-L),c[1]+n[1]+u[1]*(m-L)],[c[0]+n[0]+u[0]*(m+L),c[1]+n[1]+u[1]*(m+L)],w*(.6+.7*r()),{seed:d|0,c:o.c,still:1,bow:(r()-.5)*2})}})}
+// ---------- letters that fill any shape: polygons in a unit square, bent between two rails ----------
+const GL={L:[[[0,0],[.38,0],[.38,.74],[1,.74],[1,1],[0,1]]],F:[[[0,0],[1,0],[1,.23],[.38,.23],[.38,.41],[.88,.41],[.88,.63],[.38,.63],[.38,1],[0,1]]],E:[[[0,0],[1,0],[1,.22],[.38,.22],[.38,.39],[.9,.39],[.9,.6],[.38,.6],[.38,.78],[1,.78],[1,1],[0,1]]],H:[[[0,0],[.35,0],[.35,.38],[.65,.38],[.65,0],[1,0],[1,1],[.65,1],[.65,.61],[.35,.61],[.35,1],[0,1]]],
+ W:[[[0,0],[.25,0],[.31,.6],[.41,.14],[.59,.14],[.69,.6],[.75,0],[1,0],[.88,1],[.61,1],[.5,.56],[.39,1],[.12,1]]],U:[[[0,0],[.35,0],[.35,.68],[.42,.76],[.58,.76],[.65,.68],[.65,0],[1,0],[1,.82],[.84,1],[.16,1],[0,.82]]],P:[[[0,0],[.82,0],[1,.14],[1,.52],[.82,.66],[.38,.66],[.38,1],[0,1]],[[.38,.2],[.38,.46],[.64,.46],[.64,.2]]],
+ G:[[[.16,0],[1,0],[1,.24],[.42,.24],[.36,.3],[.36,.7],[.42,.77],[.66,.77],[.66,.63],[.52,.63],[.52,.43],[1,.43],[1,1],[.16,1],[0,.86],[0,.14]]],B:[[[0,0],[.8,0],[.97,.12],[.97,.38],[.86,.49],[1,.61],[1,.87],[.84,1],[0,1]],[[.36,.19],[.36,.39],[.62,.39],[.62,.19]],[[.36,.6],[.36,.81],[.64,.81],[.64,.6]]],Y:[[[0,0],[.36,0],[.5,.36],[.64,0],[1,0],[.68,.6],[.68,1],[.32,1],[.32,.6]]]};
+function lettersIn(g,word,top,bot,o={}){const n=word.length,gap=o.gap??.018,cut=o.cuts||Array.from({length:n+1},(_,i)=>i/n);[...word].forEach((ch,i)=>{if(o.show&&!o.show(i))return;const a=cut[i]+(i?gap/2:0),b=cut[i+1]-(i<n-1?gap/2:0),vi=o.vin??0;g.fillStyle=typeof o.c==='function'?o.c(i):o.c||INK;g.beginPath();for(const poly of GL[ch]){const m=poly.length,q=[];for(let k=0;k<m;k++){const A=poly[k],B=poly[(k+1)%m],s=max(2,Math.ceil(hyp(A[0]-B[0],A[1]-B[1])*12));for(let j=0;j<s;j++){const u=lerp(a,b,lerp(A[0],B[0],j/s)),v=lerp(vi,1-vi,lerp(A[1],B[1],j/s));q.push(mix2(top(u),bot(u),v))}}trace(g,q)}g.fill('evenodd');if(o.w){g.strokeStyle=o.ink||INK;g.lineWidth=o.w;g.lineJoin='round';g.stroke()}})}
+// ---------- handwriting ----------
+const HW={f:[[[.5,-1.7],[.3,-1.9],[.12,-1.55],[.12,0]],[[-.12,-1],[.44,-1.04]]],i:[[[0,-1],[.02,-.4],[.06,0]],[[0,-1.42],[.05,-1.4]]],n:[[[0,-1],[.02,0]],[[.02,-.65],[.25,-1],[.5,-.8],[.55,0]]],s:[[[.46,-.85],[.2,-1],[0,-.75],[.25,-.5],[.48,-.25],[.25,0],[-.04,-.16]]],h:[[[0,-1.85],[.02,0]],[[.02,-.6],[.27,-.96],[.5,-.75],[.56,0]]],t:[[[.15,-1.6],[.14,-.25],[.42,0]],[[-.12,-1],[.48,-1.06]]],e:[[[.02,-.48],[.48,-.56],[.38,-.97],[.08,-.86],[0,-.36],[.2,0],[.52,-.16]]],w:[[[0,-1],[.16,0],[.36,-.8],[.56,0],[.76,-1]]],g:[[[.48,-.88],[.15,-1],[0,-.5],[.2,-.06],[.48,-.35],[.52,-1],[.48,.42],[.2,.66],[-.08,.45]]]},HWW={i:.28,f:.5,t:.55,w:.95,' ':.55};
+function handStrokes(txt,x,y,h,sl=.12){const S=[];let cx=x;for(const ch of txt){for(const s of HW[ch]||[])S.push(s.map(p=>[cx+(p[0]-p[1]*sl)*h,y+p[1]*h+n1(cx*.02)*h*.08]));cx+=(HWW[ch]??.75)*h}S.end=cx;return S}
+function writeOn(g,S,u,w,c,o={}){const L=S.map(s=>{let l=0;for(let i=1;i<s.length;i++)l+=dist(s[i],s[i-1]);return l+26}),T=L.reduce((a,b)=>a+b,0);let d=u*T,tip=S[0][0];for(let i=0;i<S.length;i++){if(d<=0)break;const k=clamp(d/(L[i]-26)),q=spl(S[i],false,3),m=max(2,Math.ceil(q.length*k));pen(g,q.slice(0,m),w,{raw:1,c,ta:.08,tb:.12,min:.5,seed:i,still:o.still??1});tip=q[min(m,q.length)-1];if(d>L[i]-26&&S[i+1])tip=mix2(tip,S[i+1][0],clamp((d-L[i]+26)/26));d-=L[i]}return tip}

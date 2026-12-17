@@ -1,0 +1,14 @@
+{
+  "name": "finish-the-wing",
+  "version": "2.0.0",
+  "description": "A 60-second hand-drawn pelican film where every line is JavaScript",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.mjs",
+    "render": "sh tools/render.sh",
+    "render:4k": "sh tools/render.sh --4k"
+  }
+}
